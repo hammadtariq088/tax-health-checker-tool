@@ -10,6 +10,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return <html lang="en"><body>
     <PreviewHeader />
     <main id="content" className="container">{children}</main>
-    <footer className="container foot"><span>Tax Support Hub</span><span>UI preview only. All results use fictional data.</span></footer>
+    <footer className="container foot"><span>Copyright © {new Date().getFullYear()} Tax Support Hub. All rights reserved.</span></footer>
   </body></html>
 }

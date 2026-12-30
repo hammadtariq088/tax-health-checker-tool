@@ -22,11 +22,10 @@ export default function Checker() {
   return <>
     <div className={s.intro}>
       <div>
-        <div className={s.label}>Individual income tax</div>
         <h1>Tax Return Health Checker</h1>
         <p>Preview the steps for reviewing a return and exploring potential issues.</p>
       </div>
-      <span className={s.year}><CalendarDays size={17} /> Tax year 2026</span>
+      <span className={s.year}><CalendarDays size={17} /> Tax year {new Date().getFullYear()}</span>
     </div>
     <div className={s.grid}>
       <section className={s.upload}>
