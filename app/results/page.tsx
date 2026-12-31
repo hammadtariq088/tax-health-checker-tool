@@ -1,165 +1,219 @@
-"use client";
-
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { LockedFinding } from "../../components/LockedFinding";
 import {
-  ArrowRight, ChevronDown, ClipboardList, CloudUpload, FileCheck2,
-  FileText, Info, LockKeyhole, MessageCircle, ReceiptText, ShieldAlert,
-  ShieldCheck, TriangleAlert, Wallet, X,
+  CloudUpload,
+  LockKeyhole,
+  ShieldAlert,
+  ShieldCheck,
+  TriangleAlert,
+  ChevronDown,
+  MessageCircle,
 } from "lucide-react";
-import styles from "./results.module.css";
-
-const levels = [
-  { label: "Significant", icon: ShieldAlert, tone: styles.high },
-  { label: "Moderate", icon: TriangleAlert, tone: styles.medium },
-  { label: "Low", icon: ShieldCheck, tone: styles.low },
-];
-
-const findings = [
-  {
-    title: "Wealth reconciliation", icon: Wallet, level: 0,
-    action: "Compare the change in wealth with declared income and other funds.",
-    evidence: "The wealth statement shows an unreconciled amount of PKR 120,000.",
-    page: 6, block: 8,
-  },
-  {
-    title: "Withholding tax mismatch", icon: ReceiptText, level: 1,
-    action: "Check the claimed tax credits against your withholding records.",
-    evidence: "The return claims PKR 42,500. The records show PKR 40,000, a difference of PKR 2,500.",
-    page: 3, block: 14,
-  },
-  {
-    title: "Personal expenses", icon: ClipboardList, level: 2,
-    action: "Review the zero amount recorded for personal expenses.",
-    evidence: "The personal expenses section lists total expenses of PKR 0 for the year.",
-    page: 5, block: 19,
-  },
-];
-
-const scenarios = [
-  { label: "All checks", checked: 5, visible: 3, locked: [0, 1] },
-  { label: "Partial results", checked: 3, visible: 2, locked: [] },
-  { label: "No findings", checked: 5, visible: 0, locked: [] },
-];
-
-function Badge({ level }: { level: number }) {
-  return <span className={`${styles.badge} ${levels[level].tone}`}>{levels[level].label}</span>;
+import { processingMode } from "../../lib/config";
+import { guest } from "../../lib/guest";
+import type { Finding } from "../../lib/contracts";
+import { Delete } from "./Delete";
+import s from "./results.module.css";
+export const dynamic = "force-dynamic";
+const levels = {
+  Significant: [ShieldAlert, s.high],
+  Moderate: [TriangleAlert, s.medium],
+  Low: [ShieldCheck, s.low],
+} as const;
+async function reports(synthetic: boolean) {
+  const a = await guest(false);
+  const { data: runs } = a
+    ? await a.db
+        .from("runs")
+        .select(
+          "id,year,status,expires_at,total,checked,finding_count,findings(position,payload)",
+        )
+        .eq("synthetic", synthetic)
+        .eq("org_id", a.org)
+        .eq("guest_id", a.id)
+        .gt("expires_at", new Date().toISOString())
+        .lte("findings.position", 3)
+        .order("created_at", { ascending: false })
+        .throwOnError()
+    : { data: [] };
+  return runs;
 }
-
-export default function Results() {
-  const [scenario, setScenario] = useState(0);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const { checked, visible, locked } = scenarios[scenario];
-  const shown = findings.slice(0, visible);
-  const risks = [...shown.map(item => item.level), ...locked];
-
+export default async function Results() {
+  const synthetic = processingMode() === "synthetic";
+  const runs = await reports(synthetic).catch(() => null);
+  const phone = process.env.CONFIRMED_WHATSAPP_NUMBER;
   return (
-    <div className={styles.results}>
-      <div className={styles.heading}>
-        <div>
-          <h1>Your Return Health Check</h1>
-          <p>Fictional sample data only. No return has been analysed.</p>
-        </div>
-        <div className={styles.file}>
-          <span className={styles.tile}><FileText size={19} /></span>
-          <div><strong>Sample-Return.pdf</strong><span>Tax Year 2026 · Individual</span></div>
-          <Link href="/"><CloudUpload size={17} />New scan</Link>
-        </div>
+    <div className={s.results}>
+      <div className={s.heading}>
+        <h1>Your Return Health Check{synthetic ? " · Synthetic" : ""}</h1>
+        <Link className="button" href="/">
+          <CloudUpload size={17} />
+          New scan
+        </Link>
       </div>
-
-      <div className={styles.summary} role="status" aria-atomic="true">
-        <div className={styles.total}>
-          <strong>{risks.length}</strong>
-          <div>Potential risk areas<span>{checked} of 5 checks completed</span></div>
-        </div>
-        {levels.map(({ label, icon: Icon, tone }, index) => (
-          <div className={styles.count} key={label}>
-            <span className={`${styles.tile} ${tone}`}><Icon size={25} /></span>
-            <div><strong>{risks.filter(level => level === index).length}</strong>{label} risk</div>
-          </div>
-        ))}
-      </div>
-
-      <section>
-        <div className={styles.row}>
-          <h2>Your scan results</h2>
-          {risks.length > 0 && <span>{visible} of {risks.length} findings available</span>}
-        </div>
-        {checked < 5 && <p className={styles.notice}>Two checks are incomplete because the sample is missing asset totals and payment records.</p>}
-        {visible === 0 ? (
-          <div className={styles.clear}>
-            <ShieldCheck size={30} />
-            <div><strong>No potential risks flagged</strong><p>All five sample checks were clear. Other issues may still exist.</p></div>
-          </div>
-        ) : (
-          <div className={styles.cards} key={scenario}>
-            {shown.map(({ title, icon: Icon, level, action, evidence, page, block }) => (
-              <article key={title}>
-                <div className={styles.row}>
-                  <span className={`${styles.tile} ${levels[level].tone}`}><Icon size={21} /></span>
-                  <Badge level={level} />
-                </div>
-                <h3>{title}</h3>
-                <p>{action}</p>
-                <details>
-                  <summary>
-                    <span>View evidence</span><span>Hide evidence</span>
-                    <span className={styles.sr}> for {title}</span><ChevronDown size={15} />
-                  </summary>
-                  <div className={styles.evidence}>
-                    <p>{evidence}</p>
-                    <span>Sample-Return.pdf · Page {page}</span>
-                    <span>Sample-Guidance.docx · Block {block}</span>
-                  </div>
-                </details>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {locked.length > 0 && (
-        <section>
-          <div className={styles.row}><h2 className={styles.subheading}>Additional findings</h2><span>{locked.length} locked</span></div>
-          <div className={styles.locked}>
-            {locked.map(level => (
-              <div key={level}>
-                <span className={styles.lock}><LockKeyhole size={15} />Finding locked</span>
-                <Badge level={level} />
-              </div>
-            ))}
-          </div>
+      {!runs && (
+        <section role="alert">
+          Reports are temporarily unavailable. Please refresh to retry.
         </section>
       )}
-
-      <aside className={styles.consult}>
-        <span className={styles.tile}><FileCheck2 size={27} /></span>
-        <div>
+      {runs?.length === 0 && (
+        <section>
+          <h2>No reports available</h2>
+          <p>
+            Reports from this browser appear here until they expire or you
+            delete them.
+          </p>
+        </section>
+      )}
+      {runs?.map((run) => {
+        const shown: Finding[] = run.findings
+          .filter((item) => item.position >= 1 && item.position <= 3)
+          .sort((a, b) => a.position - b.position)
+          .slice(0, 3)
+          .map((f) => f.payload);
+        const locked = run.finding_count - shown.length;
+        return (
+          <div key={run.id} className="stack">
+            <div className={s.row}>
+              <strong>
+                Tax year {run.year} · Individual · {run.status}
+              </strong>
+              <Delete id={run.id} expires={run.expires_at} />
+            </div>
+            {run.status === "failed" || run.status === "processing" ? (
+              <p role="status">
+                {run.status === "failed"
+                  ? "Review failed. Please try again."
+                  : "Processing… Refresh to see your report."}
+              </p>
+            ) : (
+              <>
+                <div className={s.summary}>
+                  <div className={s.total}>
+                    <strong>{run.finding_count}</strong>
+                    <div>
+                      Verified findings
+                      <span>
+                        {run.checked} of {run.total} checks completed
+                      </span>
+                    </div>
+                  </div>
+                  {Object.entries(levels).map(([name, [Icon, tone]]) => (
+                    <div className={s.count} key={name}>
+                      <span className={s.tile + " " + tone}>
+                        <Icon size={25} />
+                      </span>
+                      <div>
+                        <strong>
+                          {shown.filter((f) => f.severity === name).length}
+                        </strong>
+                        {name} shown
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <section>
+                  <div className={s.row}>
+                    <h2>Your scan results</h2>
+                    <span>
+                      {shown.length} of {run.finding_count} available
+                    </span>
+                  </div>
+                  {run.status === "partial" && (
+                    <p className={s.notice}>
+                      {run.total - run.checked} unchecked. Missing, ambiguous or
+                      unsupported evidence requires manual review.
+                    </p>
+                  )}
+                  {!shown.length ? (
+                    <div className={s.clear}>
+                      No verified findings for completed checks.
+                    </div>
+                  ) : (
+                    <div className={s.cards}>
+                      {shown.map((f) => {
+                        const [Icon, tone] = levels[f.severity];
+                        return (
+                          <article key={f.checkId}>
+                            <div className={s.row}>
+                              <Icon />
+                              <span className={s.badge + " " + tone}>
+                                {f.severity}
+                              </span>
+                            </div>
+                            <h3>{f.title}</h3>
+                            <p>{f.explanation}</p>
+                            <details>
+                              <summary>
+                                <span>View evidence</span>
+                                <span>Hide evidence</span>
+                                <ChevronDown size={15} />
+                              </summary>
+                              <div className={s.evidence}>
+                                {f.facts.map((fact) => (
+                                  <p key={fact.field}>
+                                    {fact.field} · {fact.value} ·{" "}
+                                    {fact.location}
+                                  </p>
+                                ))}
+                                <span>
+                                  Check {f.checkId} · {f.status}
+                                </span>
+                                <span>
+                                  Version {f.versionId} · {f.location}
+                                </span>
+                                <span>Chunk {f.chunkId}</span>
+                              </div>
+                            </details>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+                {locked > 0 && (
+                  <section>
+                    <div className={s.row}>
+                      <h2>Additional findings</h2>
+                      <span>
+                        <LockKeyhole size={16} /> {locked} locked
+                      </span>
+                    </div>
+                    <div className={s.locked}>
+                      {Array.from({ length: locked }, (_, index) => (
+                        <div key={index}>
+                          <LockedFinding reportId={run.id} />
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </>
+            )}
+            <p className="muted">
+              Expires {new Date(run.expires_at).toUTCString()}.
+            </p>
+          </div>
+        );
+      })}
+      {phone && /^[1-9]\d{7,14}$/.test(phone) && (
+        <aside className={s.consult}>
           <h2>Discuss your results with a tax adviser</h2>
-          <p>{locked.length ? "Ask about all five findings and what to review next." : "Ask about your return and what to review next."}</p>
-        </div>
-        <button className="button" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
-          <MessageCircle size={19} />Connect on WhatsApp<ArrowRight size={18} />
-        </button>
-      </aside>
-      <div className={styles.bottom}>
-        <p><Info size={15} />Potential risks do not confirm a tax liability.</p>
-        <label>Sample scenario
-          <select value={scenario} onChange={event => setScenario(Number(event.target.value))}>
-            {scenarios.map(({ label }, index) => <option key={label} value={index}>{label}</option>)}
-          </select>
-        </label>
-      </div>
-
-      <dialog className={styles.dialog} ref={dialog} aria-labelledby="preview-title">
-        <div className={styles.row}>
-          <h2 id="preview-title">WhatsApp preview</h2>
-          <button aria-label="Close preview" onClick={() => dialog.current?.close()}><X size={20} /></button>
-        </div>
-        <blockquote>Hello Tax Support Hub, I’d like to arrange a consultation about my individual income tax return. When is an adviser available?</blockquote>
-        <p>This demo only previews the enquiry. No message, document or results will be sent.</p>
-        <button className="button" onClick={() => dialog.current?.close()}>Back to results</button>
-      </dialog>
+          <a
+            className="button"
+            referrerPolicy="no-referrer"
+            rel="noreferrer"
+            href={
+              "https://wa.me/" +
+              phone +
+              "?text=Hello%2C%20I%20would%20like%20to%20arrange%20a%20consultation."
+            }
+          >
+            <MessageCircle />
+            Connect on WhatsApp
+          </a>
+        </aside>
+      )}
     </div>
   );
 }
