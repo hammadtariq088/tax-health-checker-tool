@@ -318,3 +318,21 @@ main.container {
         width: calc(100% - 32px)
     }
 }
+.panel,.flash {padding:24px;background:white;border:1px solid var(--line);border-radius:16px}
+.flash {position:sticky;top:10px;z-index:3;box-shadow:0 4px 20px #12345120}
+.stack {display:grid;grid-template-columns:minmax(0,1fr);gap:20px;min-width:0;margin:0;padding:0;border:0;overflow-wrap:anywhere}
+.fields {display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-top:16px}
+.fields label {display:block;font-weight:600;font-size:13px;max-width:100%}
+.fields input:not([type=checkbox]), .fields select {display:block;background:#fff;border:1px solid #cbd9e5;border-radius:8px;padding:10px;max-width:100%;margin-top:5px;min-height:44px}
+.fields select {width:min(280px,100%)}
+.fields button:not(.button),.fields a,.flash button {padding:10px 0;color:var(--blue);font-weight:600}
+.record {border-top:1px solid var(--line);padding:20px;overflow-wrap:anywhere}
+.record details {margin-top:10px}
+.record details[open] {max-height:320px;overflow:auto}
+.record p {margin-top:8px}
+label.button {cursor:pointer}
+.adminLogin{max-width:460px;margin:8vh auto;padding:clamp(20px,5vw,40px)}
+.adminLogin h1{font-size:24px;margin:22px 0}
+.adminLogin .fields{display:grid;grid-template-columns:minmax(0,1fr)}
+.adminLogin input,.adminLogin .button{width:100%;justify-content:center}
+.adminLogin [role=alert]{color:#a12431}
