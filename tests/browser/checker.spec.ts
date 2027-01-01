@@ -311,7 +311,12 @@ test("mobile sample modal validates and saves without unlocking", async ({
   test.skip(real);
   leads = [];
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/demo");
+  await page.goto("/");
+  await page.getByRole("link", { name: "View sample report" }).click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(
+    page.getByText("Sample-Return.pdf", { exact: true }),
+  ).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page.getByText(/Sample scenario/)).toHaveCount(0);
   const locked = page.getByRole("button", { name: "Finding locked" });

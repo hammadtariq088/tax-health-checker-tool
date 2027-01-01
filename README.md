@@ -1,6 +1,10 @@
 # Tax Support Hub
 
-Local development for individual Pakistan return checks. The database starts empty. Use **synthetic files only**. There are no preloaded rules, years, guidance or accounts. The fictional UI walkthrough is available at `/demo` in development only. It has no connection to the review pipeline.
+Local development for individual Pakistan return checks. The database starts empty. Use **synthetic files only**. There are no preloaded rules, years, guidance or accounts. The homepage links to a fictional sample report at `/demo` in every environment. It has no connection to the review pipeline.
+
+## Production origin
+
+Set the server-side variable `APP_ORIGIN=https://tax-health-checker-tool.vercel.app` in Vercel for Production and redeploy. Production API writes require this exact HTTPS origin and a matching Host. Missing configuration, preview aliases and wildcard domains are rejected. For local development, run `npm run dev` and use `localhost` or `127.0.0.1` with the same port as the server.
 
 ## Hosted Supabase with local Next.js
 
