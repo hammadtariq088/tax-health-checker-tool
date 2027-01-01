@@ -22,11 +22,9 @@ const groups = [
 export default function Checker({
   mode,
   hours,
-  demo,
 }: {
   mode: string;
   hours: number;
-  demo: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -211,63 +209,34 @@ export default function Checker({
           </div>
         </section>
         <aside className={s.summary}>
-          {demo ? (
-            <>
-              <div className={s.overline}>
-                <FileText size={16} /> Sample report
+          <div className={s.overline}>
+            <FileText size={16} /> Sample report
+          </div>
+          <h2>What a report looks like</h2>
+          <p>
+            See how findings are grouped by risk and linked to supporting
+            evidence.
+          </p>
+          <div className={s.visual}>
+            <div className={s.ring} aria-label="5 findings">
+              <div>
+                <strong>5</strong>findings
               </div>
-              <h2>What a report looks like</h2>
-              <p>
-                See how findings are grouped by risk and linked to supporting
-                evidence.
-              </p>
-              <div className={s.visual}>
-                <div className={s.ring} aria-label="5 findings">
-                  <div>
-                    <strong>5</strong>findings
-                  </div>
-                </div>
-                <ul>
-                  {groups.map(([label, count, color]) => (
-                    <li key={label}>
-                      <i style={{ backgroundColor: color }} />
-                      {label}
-                      <b>{count}</b>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <Link className={s.cta} href="/demo">
-                View sample report <ArrowRight size={18} />
-              </Link>
-              <small>Fictional data · No file needed</small>
-            </>
-          ) : (
-            <>
-              <div className={s.overline}>
-                <FileText size={16} />
-                Your report
-              </div>
-              <h2>Review findings with evidence</h2>
-              <p>
-                Each verified finding links a return field to an approved
-                reference. Incomplete checks are marked for manual review.
-              </p>
-              <div className={s.visual}>
-                <ul>
-                  {groups.map(([name, , color]) => (
-                    <li key={name}>
-                      <i style={{ backgroundColor: color }} />
-                      {name}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <Link className={s.cta} href="/results">
-                View reports <ArrowRight size={18} />
-              </Link>
-            </>
-          )}
+            </div>
+            <ul>
+              {groups.map(([label, count, color]) => (
+                <li key={label}>
+                  <i style={{ backgroundColor: color }} />
+                  {label}
+                  <b>{count}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Link className={s.cta} href="/demo">
+            View sample report <ArrowRight size={18} />
+          </Link>
+          <small>Fictional data · No file needed</small>
         </aside>
       </div>
     </>

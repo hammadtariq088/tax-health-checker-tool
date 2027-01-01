@@ -6,6 +6,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { supabaseConfig, processingMode } from "./config";
+import { isAllowedOrigin } from "./origin";
 import { ExtractionError } from "./pipeline";
 
 export class Problem extends Error {
@@ -100,11 +101,12 @@ export async function endpoint(request: Request, work: () => Promise<unknown>) {
   const headers = { "Cache-Control": "private, no-store" };
   try {
     if (request.method !== "GET") {
-      const origin = request.headers.get("origin");
       if (
-        !origin ||
-        new URL(origin).host !== request.headers.get("host") ||
-        !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)
+        !isAllowedOrigin(
+          request.headers,
+          process.env.NODE_ENV,
+          process.env.APP_ORIGIN,
+        )
       )
         throw new Problem("Invalid origin.", 403);
       const length = Number(request.headers.get("content-length"));
